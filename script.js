@@ -212,9 +212,18 @@ class StudyPlanner {
         document.getElementById('startTimer').disabled = true;
         document.getElementById('pauseTimer').disabled = false;
         
+        this.lastMinuteUpdate = Math.floor(this.timeRemaining / 60);
+        
         this.timer = setInterval(() => {
             this.timeRemaining--;
             this.updateTimerDisplay();
+            
+            // 每分钟更新进度
+            const currentMinute = Math.floor(this.timeRemaining / 60);
+            if (currentMinute !== this.lastMinuteUpdate) {
+                this.lastMinuteUpdate = currentMinute;
+                this.updateProgress();
+            }
             
             if (this.timeRemaining <= 0) {
                 this.timerComplete();
@@ -250,13 +259,24 @@ class StudyPlanner {
         }
     }
     
+    // 每分钟更新进度
+    updateProgress() {
+        if (this.currentTask) {
+            // 每分钟增加1分钟已完成时间
+            this.currentTask.completedTime += 1;
+            this.saveTasks();
+            this.renderTasks();
+            this.updateStats();
+        }
+    }
+    
     // 计时器完成
     timerComplete() {
         this.isTimerRunning = false;
         clearInterval(this.timer);
         
         // 播放提示音
-        this.playNotificationSound();
+        this.playOnlineNotificationSound();
         
         // 更新任务进度
         if (this.currentTask) {
@@ -302,7 +322,18 @@ class StudyPlanner {
         document.getElementById('completedTasks').textContent = `已完成: ${completedTasks}`;
     }
     
-    // 播放提示音
+    // 播放在线提示音
+    playOnlineNotificationSound() {
+        // 使用在线mp3提示音
+        const audio = new Audio('https://assets.mixkit.co/sfx/preview/mixkit-alarm-digital-clock-beep-989.mp3');
+        audio.volume = 0.3; // 温和的音量
+        audio.play().catch(e => {
+            console.log('音频播放失败，使用备用提示音');
+            this.playNotificationSound(); // 回退到本地提示音
+        });
+    }
+    
+    // 播放本地提示音（备用）
     playNotificationSound() {
         // 创建简单的提示音
         const audioContext = new (window.AudioContext || window.webkitAudioContext)();
